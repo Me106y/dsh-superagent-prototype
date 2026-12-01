@@ -1,0 +1,318 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "dsh-superagent 运行架构",
+    "locale": "zh-CN",
+    "output": "dsh-superagent-architecture.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "intake",
+        "label": "1 · 事件入口",
+        "focus": [
+          "github",
+          "feishu",
+          "sources",
+          "engine"
+        ],
+        "note": "来源插件把 GitHub 与飞书的事件翻译成 Trigger，只存一次再交给引擎。"
+      },
+      {
+        "id": "decide",
+        "label": "2 · 从评估到工单",
+        "focus": [
+          "engine",
+          "policy",
+          "main",
+          "store"
+        ],
+        "note": "Policy 先做确定性准入，主 Session 再研判候选，accept 在一个事务里建出工单。"
+      },
+      {
+        "id": "run",
+        "label": "3 · 派工与回报",
+        "focus": [
+          "engine",
+          "effects",
+          "worker"
+        ],
+        "note": "Effects 持久队列驱动 launch 与 delivery，执行器 Session 用工具回报状态。"
+      }
+    ],
+    "viewBox": [
+      1210,
+      665
+    ]
+  },
+  "components": [
+    {
+      "id": "github",
+      "type": "external",
+      "label": "GitHub",
+      "sublabel": "通知 · PR · CI",
+      "brand": "github",
+      "pos": [
+        40,
+        187
+      ],
+      "size": [
+        145,
+        66
+      ]
+    },
+    {
+      "id": "feishu",
+      "type": "external",
+      "label": "飞书",
+      "sublabel": "群聊 · 话题回复",
+      "pos": [
+        40,
+        322
+      ],
+      "size": [
+        145,
+        66
+      ]
+    },
+    {
+      "id": "sources",
+      "type": "backend",
+      "label": "来源插件",
+      "sublabel": "SourceRegistry",
+      "tag": "github-watch · feishu-watch",
+      "pos": [
+        265,
+        252
+      ],
+      "size": [
+        170,
+        96
+      ]
+    },
+    {
+      "id": "engine",
+      "type": "backend",
+      "label": "引擎 Engine",
+      "sublabel": "Intake · Evals · Tickets",
+      "pos": [
+        500,
+        247
+      ],
+      "size": [
+        170,
+        116
+      ]
+    },
+    {
+      "id": "effects",
+      "type": "messagebus",
+      "label": "Effects 队列",
+      "sublabel": "launch · delivery · reply",
+      "pos": [
+        775,
+        272
+      ],
+      "size": [
+        160,
+        86
+      ]
+    },
+    {
+      "id": "main",
+      "type": "cloud",
+      "label": "主 Session",
+      "sublabel": "MasterAssessor · router",
+      "pos": [
+        1000,
+        160
+      ],
+      "size": [
+        170,
+        72
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "cloud",
+      "label": "执行器 Session",
+      "sublabel": "DshExecutor · 每工单一个",
+      "pos": [
+        1000,
+        400
+      ],
+      "size": [
+        170,
+        72
+      ]
+    },
+    {
+      "id": "panel",
+      "type": "frontend",
+      "label": "Web 面板",
+      "sublabel": "client 插件",
+      "pos": [
+        60,
+        64
+      ],
+      "size": [
+        170,
+        62
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "管理 API",
+      "sublabel": "/orchestrator/api",
+      "pos": [
+        500,
+        64
+      ],
+      "size": [
+        170,
+        62
+      ]
+    },
+    {
+      "id": "policy",
+      "type": "security",
+      "label": "策略 Policy",
+      "sublabel": "gate · revalidate",
+      "pos": [
+        265,
+        512
+      ],
+      "size": [
+        170,
+        66
+      ]
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "Store",
+      "sublabel": "orchestrator.sqlite",
+      "pos": [
+        500,
+        497
+      ],
+      "size": [
+        170,
+        100
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "github-in",
+      "from": "github",
+      "to": "sources",
+      "label": "轮询"
+    },
+    {
+      "id": "feishu-in",
+      "from": "feishu",
+      "to": "sources",
+      "label": "轮询"
+    },
+    {
+      "id": "sources-in",
+      "from": "sources",
+      "to": "engine",
+      "label": "receive"
+    },
+    {
+      "id": "panel-api",
+      "from": "panel",
+      "to": "api",
+      "label": "HTTPS"
+    },
+    {
+      "id": "api-engine",
+      "from": "api",
+      "to": "engine",
+      "label": "命令",
+      "labelAt": [
+        585,
+        186
+      ]
+    },
+    {
+      "id": "policy-engine",
+      "from": "policy",
+      "to": "engine",
+      "label": "准入 · 复验"
+    },
+    {
+      "id": "engine-store",
+      "from": "engine",
+      "to": "store",
+      "label": "repositories",
+      "labelAt": [
+        585,
+        430
+      ]
+    },
+    {
+      "id": "engine-effects",
+      "from": "engine",
+      "to": "effects",
+      "label": "enqueue",
+      "variant": "dashed"
+    },
+    {
+      "id": "effects-main",
+      "from": "effects",
+      "to": "main",
+      "label": "候选卡片"
+    },
+    {
+      "id": "effects-worker",
+      "from": "effects",
+      "to": "worker",
+      "label": "launch"
+    },
+    {
+      "id": "main-engine",
+      "from": "main",
+      "to": "engine",
+      "label": "decide · attach"
+    },
+    {
+      "id": "worker-engine",
+      "from": "worker",
+      "to": "engine",
+      "label": "report"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "入口",
+      "items": [
+        "Source 插件只翻译与过滤，不做判断",
+        "一个 Trigger 只存一次，按 Thread 成批进入 Eval",
+        "回写经 Outbox 走同一个 Source 的 Channel"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "核心",
+      "items": [
+        "Engine 是 Trigger / Thread / Ticket 的唯一写入者",
+        "accept 在一个事务里建出工单、授权与首个派工",
+        "命令与它排队的副作用在同一条 SQLite 事务里落地"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "执行",
+      "items": [
+        "Effects 持久队列，提交后才执行，失败指数退避",
+        "每个工单一个 Session 与一个目录，受工作槽位限制",
+        "人可以在面板或主 Session 里 stop / retry / 追加输入"
+      ]
+    }
+  ]
+}
